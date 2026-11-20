@@ -86,6 +86,23 @@ Keep a small local review record outside tracked source: PR URL, reviewed head/b
 
 When the author pushes fixes, inspect replies and the new head, compare the fix delta, and re-check each original request plus interactions introduced by the fix. Report addressed / partially addressed / outstanding with evidence; do not restart the full review or repost unchanged findings. If rebased, identify the equivalent reviewed commit rather than treating unrelated base changes as fixes. Reuse the clean review worktree and revalidate findings/anchors if the head changed.
 
+## 4b. Ask the operator how to deliver the findings
+
+After reporting the spot-checked findings in chat, offer the delivery options with `ask_user` (one question, options below). Do not post, commit or push before the operator picks one.
+
+1. **Post and let the author address the comments.** One review with every finding inline. Event is `COMMENT`, or `APPROVE` only if the operator authorizes it (§5); say in the summary which findings you think should be fixed before merging.
+2. **Fix the blocking/should-fix items, then review, push and follow up.**
+   - Fix each blocking/should-fix finding locally in the review worktree, **one commit per issue**, each with a test that fails without it (or a stated reason none is possible). The reviewer agent that found the issues is usually the best implementor; send it a fix brief and watch its pane. Read the diffs and re-run the decisive checks yourself.
+   - Post the review anchored to the PR's **current** head (check it hasn't moved; if the author pushed meanwhile, rebase the fix commits onto the new head first and drop anything the author already fixed). Mark each fixed finding "➡️ a commit is incoming".
+   - Push the commits to the PR branch (fast-forward only; never force; never `main`).
+   - Reply in each fixed finding's thread with the commit hash (copy it from `git log` — never guess hash characters) and what changed, including the fail-without proof.
+   - Then either post an `APPROVE` (only if authorized), or leave it as `COMMENT` so the author handles the remaining nits before merging. Ask which if the operator didn't say.
+3. **Report only.** Keep the findings in chat; nothing goes to GitHub.
+
+The operator may mix these (e.g. fix S1–S3, leave nits to the author, no approval); follow the specific instruction.
+
+---
+
 ## 5. Post findings as ONE review (default `COMMENT`; approve/reject only on explicit authorization)
 
 Default is to report in chat. **Post to GitHub only when the user asks.** Then create a single review — not scattered comments. The event defaults to `COMMENT`; `APPROVE`/`REQUEST_CHANGES` require an explicit authorization for that event (see the first rule below). An explicit request to post the current findings authorizes a `COMMENT` review; do not ask again for that. A later request only to assess fixes does not authorize posting new feedback. On authorized follow-ups, reply in the existing unresolved thread for the same issue; use new inline threads for distinct regressions. Keep the summary short and avoid repeating full inline explanations. Use applicable `suggestion` blocks for safe, localized edits; for changes outside the diff or design-level fixes, provide a clearly labelled patch or prose instead.
@@ -164,6 +181,7 @@ git branch -D pr-<N>
 | Isolate | `git fetch origin pull/<N>/head:pr-<N>` → `git worktree add ../<repo>-pr-<N> pr-<N>`; record `merge-base`; git-only |
 | Review | subagent(s): read-only, diff vs merge-base, tailored checklist, verify-not-assert, BLOCKING/SHOULD-FIX/NIT + `file:line` |
 | Spot-check | reproduce headline claims yourself; correct overstatements |
+| Choose delivery | `ask_user`: post and let the author address comments, or fix blocking/should-fix (one commit each) → review → push → reply in threads with hashes, or report only |
 | Post | one review via `jq` + `POST /pulls/<N>/reviews`; event `COMMENT` by default; LLM-marked + categorized; anchor to diff hunks; verify landed |
 | Approve/reject | `APPROVE`/`REQUEST_CHANGES` only on explicit operator authorization for that event; note it counts toward branch protection; never inferred |
 | Never | push/merge `main`; post without user OK; approve/reject on your own initiative |
