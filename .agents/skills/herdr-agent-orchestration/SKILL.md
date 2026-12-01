@@ -103,3 +103,14 @@ When a ticket's PR has merged (or its work has been dropped):
 3. Keep anything the operator still needs, such as evidence branches linked from PR descriptions, and say what you kept.
 
 Leave panes from other workspaces or sessions alone.
+
+## 8. Claude Code in herdr panes: resume with `/resume`, not `--resume`
+
+When an operator works in a Claude Code session in a herdr pane, Shift+Enter inserts a newline only if Claude Code turned on its enhanced keyboard mode (the kitty keyboard protocol) at start-up.
+
+- **Plain `claude`, then `/resume`:** turns the mode on. Shift+Enter inserts a newline.
+- **`claude --resume <id>` from the shell:** the mode stays off, so Shift+Enter arrives as a plain Enter and **submits the prompt**. This was observed with herdr 0.9.5 (`TERM_PROGRAM=herdr`), inside Emacs, on macOS.
+
+To reopen an old session, start plain `claude` and pick the session with `/resume`. If an operator reports Shift+Enter submitting, check how the session was launched (`ps -o command -p $PPID` from the agent's shell). Typing `\` then Enter inserts a newline in any terminal.
+
+`claude --continue` (`-c`) has not been tested. It probably behaves like `--resume`.
