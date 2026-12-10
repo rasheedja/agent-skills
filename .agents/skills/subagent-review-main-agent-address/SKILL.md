@@ -7,6 +7,8 @@ description: "Run a PR review loop where a subagent reviews and the main agent t
 
 This skill describes the workflow where **one subagent performs a code/spec review** and the **main agent addresses the review** (triage and code changes). The loop runs until the subagent reports **no further comments**. Review output files are **not committed** as a general rule.
 
+The base loop (§3) returns the review **in chat**. **§9** describes a variant where the subagent posts its review as **GitHub PR threads**: use that when you want a Copilot-style loop driven by a subagent.
+
 For **human PR review comments** (e.g. GitHub), see **[performing-reviews](../performing-reviews/SKILL.md)** and **[gh-pr-review-comments](../gh-pr-review-comments/SKILL.md)**. For **commit format and jj mechanics** when making changes, see **[commits-and-pre-commit-checks](../commits-and-pre-commit-checks/SKILL.md)** and **[jujutsu](../jujutsu/SKILL.md)**.
 
 ---
@@ -131,11 +133,44 @@ If two subagents both write to the same file, the second write overwrites the fi
 
 ---
 
-## 9. Summary
+## 9. Variant: subagent review on a live GitHub PR
+
+The base loop in §3 has the subagent return its review **in chat** (a report the main agent reads inline). Use this variant instead when you want the subagent to leave its review **as GitHub PR threads**: the same address → reply-with-commit-hash → resolve workflow you'd run with a bot reviewer, but the bot is a subagent.
+
+**When to choose this over §3:**
+
+- The PR will be merged via GitHub and human reviewers will see the conversation.
+- You want the discipline of one-commit-per-comment, replies that link to the fix's commit hash, and resolved threads as a durable record on the PR.
+- You're replacing a Copilot-style loop on a PR that's expected to behave like a bot-reviewed one.
+
+If none of those apply, stay with §3: the in-chat report is cheaper and faster.
+
+### 9.1 The loop
+
+1. **Spawn the review subagent** with the same scope inputs as §5 (paths, criteria), plus:
+   - The PR's `owner`, `repo`, and number.
+   - Instruction to post its actionable findings as **one PR review with line comments** (path + line + body), submitted as **`COMMENT`**; use `REQUEST_CHANGES` only if the operator explicitly authorizes it, and never `APPROVE`. See **[worktree-pr-review-and-post](../worktree-pr-review-and-post/SKILL.md) §5** for the posting flow.
+   - Instruction to start each comment body with **`Comment left by agent`** (one line, bold) so readers can tell it's not a human reviewer, the same convention as **[performing-reviews](../performing-reviews/SKILL.md) §3.2**.
+   - Instruction to return the review's `id` and `html_url` so the main agent can locate the threads.
+   - Use a strong model for the review; a small model is for mechanical edits (§6), not for the review pass itself.
+2. **Main agent fetches unresolved threads** and addresses them in a single pass per **[pr-review-address-unresolved](../pr-review-address-unresolved/SKILL.md)**: GraphQL `reviewThreads(first: 100)` filtered to `isResolved == false`; for each, one commit, push, reply with the commit hash and a `Comment left by agent` tag, then resolve the thread (**[gh-pr-review-comments](../gh-pr-review-comments/SKILL.md) §4–§5**). Triage from §4 still applies: implement, decline, or defer per comment.
+3. **Spawn the subagent again** to re-review the updated PR head. Tell it to read the **current PR diff** (not its prior review) and post a fresh review with the same posting rules.
+4. **Convergence**: done when either
+   - the new review has **0 new comments** (or its body states there are no further issues) **and** the unresolved-thread count is 0, or
+   - every new comment is reply-only: reply and resolve each, then exit.
+5. Otherwise, go back to step 2.
+
+### 9.2 Why post to the PR instead of returning an in-chat report
+
+Switch to PR threads only when the **persistent record** is the point: shared visibility, commit-hash linkage per concern, or matching a Copilot-style workflow other reviewers expect. The in-chat flow (§3) loses none of the triage rigor and avoids the GitHub round-trips; use it by default.
+
+---
+
+## 10. Summary
 
 | Step | Who | Action |
 |------|-----|--------|
-| Review | Subagent | Perform review; output report and recommendations. |
+| Review | Subagent | Perform review; output report and recommendations (§3) or post PR review comments (§9). |
 | Triage | Main agent | Evaluate each comment: accurate? in scope? future work? wrong? |
 | Changes | Main agent (or haiku subagent — see §6) | Implement only justified changes; small commits, conventional format (skill-jujutsu, skill-commits-and-pre-commit-checks). |
 | Review files | — | **Do not commit**; keep in PR/ticket or delete. |
