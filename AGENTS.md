@@ -64,6 +64,10 @@ Agents may add to, create, correct, or remove content in this repo. Every such c
 - If a whole section is obsolete, remove it; if only a sentence is wrong, fix or delete that sentence.
 - Avoid leaving broken cross-references: if you remove a section that other text refers to, update or remove the reference.
 
+### 2.5 Keep skills generic
+
+Skills must work for any company or project. Don't record company, product or private-repo names, people's names, ticket keys or titles, or real resource names (stacks, tables, accounts, internal URLs), including in examples and commit messages. Use placeholders (`acme`, `<org>/<repo>`, `KEY-123`). If a lesson came from a specific project, write down the general pattern; for team conventions, say to read that repo's own `CLAUDE.md`/`AGENTS.md`.
+
 ---
 
 ## 3. Commits: conventional commits and body
